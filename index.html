@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11130f">
+  <title>Valthornsstämmare</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f5d84b;
+      --muted: #d3c677;
+      --line: #38372c;
+      --paper: #11130f;
+      --card: #1b1d17;
+      --green: #f5d84b;
+      --green-soft: #39351d;
+      --amber: #ffc857;
+      --shadow: 0 24px 70px rgba(0, 0, 0, .35), 0 2px 8px rgba(0, 0, 0, .22);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 48px 20px 36px;
+      background: radial-gradient(ellipse at 50% -20%, #29271b 0, transparent 48%), var(--paper);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app { width: min(100%, 720px); margin: 0 auto; }
+    .topbar { display: flex; align-items: center; gap: 11px; margin: 0 2px 48px; }
+    .mark {
+      display: grid; place-items: center; width: 36px; height: 36px;
+      border-radius: 12px; background: var(--green); color: #17160f;
+    }
+    .mark svg { width: 21px; height: 21px; }
+    .wordmark { font-size: 11px; font-weight: 750; letter-spacing: .15em; color: #f5d84b; }
+    .standard {
+      margin-left: auto; padding: 8px 11px; border: 1px solid #454230;
+      border-radius: 999px; color: #e5d77f; background: rgba(255,255,255,.03);
+      font-size: 11px; font-weight: 650; letter-spacing: .07em;
+    }
+
+    .intro { margin: 0 0 25px; }
+    .eyebrow { margin: 0 0 11px; color: var(--green); font-size: 10px; font-weight: 750; letter-spacing: .19em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(30px, 5vw, 42px); line-height: 1.08; letter-spacing: -.045em; font-weight: 650; }
+    .intro-copy { max-width: 470px; margin: 12px 0 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
+
+    .panel {
+      position: relative; overflow: hidden; padding: 23px 26px 26px;
+      border: 1px solid #35352b; border-radius: 24px;
+      background: var(--card); box-shadow: var(--shadow);
+    }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .listen-state, .written-label { display: inline-flex; align-items: center; gap: 8px; color: #79877f; font-size: 10px; font-weight: 750; letter-spacing: .12em; }
+    .listen-dot { width: 7px; height: 7px; border-radius: 50%; background: #c4cdc7; }
+    .is-listening .listen-dot { background: #55a47c; box-shadow: 0 0 0 4px #e8f4ec; animation: pulse 1.5s ease-in-out infinite; }
+    .written-label { color: #93a097; }
+
+    .readout { padding: 30px 0 25px; text-align: center; }
+    .note-line { display: inline-flex; align-items: flex-start; justify-content: center; min-height: 92px; }
+    .note { font-size: clamp(76px, 13vw, 108px); font-weight: 570; line-height: .96; letter-spacing: -.075em; font-variant-numeric: lining-nums; }
+    .octave { padding: 10px 0 0 7px; color: #87958c; font-size: 25px; font-weight: 480; }
+    .pitch-message { min-height: 21px; margin: 8px 0 0; color: #829087; font-size: 13px; }
+    .is-tuned .pitch-message { color: var(--green); font-weight: 650; }
+    .is-flat .pitch-message, .is-sharp .pitch-message { color: var(--amber); }
+
+    .meter { width: min(100%, 500px); margin: 0 auto; }
+    .meter-labels { position: relative; display: flex; justify-content: space-between; color: #a0aaa4; font-size: 10px; font-variant-numeric: tabular-nums; }
+    .meter-labels .zero { position: absolute; left: 50%; transform: translateX(-50%); color: #63736a; font-weight: 700; }
+    .meter-track {
+      position: relative; height: 36px; margin-top: 5px;
+      background: repeating-linear-gradient(90deg, transparent 0, transparent calc(10% - 1px), #e5ebe6 calc(10% - 1px), #e5ebe6 10%);
+      background-position: center; background-size: 100% 11px; background-repeat: no-repeat;
+    }
+    .meter-track::before { content: ""; position: absolute; left: 50%; top: 8px; width: 1px; height: 20px; background: #87958c; }
+    .needle { position: absolute; z-index: 1; left: 50%; top: 4px; width: 2px; height: 27px; border-radius: 2px; background: #c5cdc7; transform: translateX(-50%); transition: left .14s ease-out, background-color .18s ease; }
+    .is-flat .needle, .is-sharp .needle { background: var(--amber); }
+    .is-tuned .needle { background: var(--green); }
+    .directions { display: flex; justify-content: space-between; color: #8b9890; font-size: 11px; }
+    .directions span:first-child { color: #9a8175; }
+    .directions span:last-child { color: #9a8175; }
+
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 30px; padding-top: 19px; border-top: 1px solid var(--line); }
+    .metric { min-width: 0; padding: 0 15px; border-right: 1px solid var(--line); text-align: center; }
+    .metric:first-child { padding-left: 0; }
+    .metric:last-child { padding-right: 0; border-right: 0; }
+    .metric-label { display: block; margin-bottom: 8px; color: #98a39c; font-size: 9px; font-weight: 750; letter-spacing: .13em; }
+    .metric-value { color: #34443b; font-size: 16px; font-weight: 630; font-variant-numeric: tabular-nums; }
+    .metric-value small { color: #859189; font-size: 11px; font-weight: 500; }
+    #concert { color: var(--green); }
+
+    .controls { display: flex; justify-content: center; margin: 22px 0 0; }
+    .mic-button {
+      display: inline-flex; justify-content: center; align-items: center; gap: 10px;
+      min-width: 190px; min-height: 49px; padding: 0 19px; border: 0; border-radius: 14px;
+      background: var(--green); color: white; font: inherit; font-size: 13px; font-weight: 680;
+      box-shadow: 0 7px 16px rgba(46, 122, 93, .17); cursor: pointer;
+      transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+    }
+    .mic-button:hover { background: #266d52; box-shadow: 0 9px 20px rgba(46, 122, 93, .23); transform: translateY(-1px); }
+    .mic-button:focus-visible { outline: 3px solid #a9d8bd; outline-offset: 3px; }
+    .mic-button:disabled { cursor: wait; opacity: .7; transform: none; }
+    .mic-button svg { width: 17px; height: 17px; }
+    .mic-button.stop { background: #394a40; }
+    .helper { min-height: 18px; margin: 12px 0 0; color: #9aa59e; font-size: 11px; text-align: center; }
+    .helper.error { color: #a64737; }
+
+    .explain { display: flex; align-items: flex-start; gap: 11px; margin: 20px 4px 0; color: #79867e; font-size: 12px; line-height: 1.6; }
+    .info-icon { flex: 0 0 18px; display: grid; place-items: center; width: 18px; height: 18px; margin-top: 1px; border: 1px solid #cbd6ce; border-radius: 50%; color: #6f8075; font-size: 10px; font-weight: 700; }
+    .footer { margin-top: 35px; color: #a1aaa4; font-size: 10px; letter-spacing: .03em; text-align: center; }
+
+    @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(85,164,124,.08); } }
+    @media (max-width: 560px) {
+      body { padding: 27px 14px 28px; }
+      .topbar { margin-bottom: 37px; }
+      .panel { padding: 19px 16px 21px; border-radius: 20px; }
+      .readout { padding: 28px 0 21px; }
+      .metric { padding: 0 8px; }
+      .metric-label { font-size: 8px; letter-spacing: .08em; }
+      .metric-value { font-size: 14px; }
+      .explain { font-size: 11px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M8 3v8.2a4 4 0 1 0 8 0V3M12 15.2V21m-3 0h6M6 3h4m4 0h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </div>
+      <div class="wordmark">TON · VALTHORN</div>
+      <div class="standard">F-INSTRUMENT&nbsp; · &nbsp;A4 440</div>
+    </header>
+
+    <section class="intro" aria-labelledby="title">
+      <p class="eyebrow">ENKEL OCH PRECIS</p>
+      <h1 id="title">Stäm ditt valthorn</h1>
+      <p class="intro-copy">Spela en jämn ton nära mikrofonen. Följ visaren tills den står i mitten.</p>
+    </section>
+
+    <section class="panel" id="panel" aria-label="Stämapparat">
+      <div class="panel-head">
+        <span class="listen-state" id="listenState"><span class="listen-dot"></span><span id="stateText">AVSTÄNGD</span></span>
+        <span class="written-label">SKRIVEN TON</span>
+      </div>
+
+      <div class="readout">
+        <div class="note-line"><span class="note" id="note">—</span><span class="octave" id="octave"></span></div>
+        <p class="pitch-message" id="message" aria-live="polite" aria-atomic="true">Starta mikrofonen och spela en ton</p>
+      </div>
+
+      <div class="meter" role="img" aria-label="Tonhöjd från för lågt till för högt">
+        <div class="meter-labels"><span>−50</span><span>−25</span><span class="zero">0</span><span>+25</span><span>+50</span></div>
+        <div class="meter-track"><span class="needle" id="needle"></span></div>
+        <div class="directions"><span>♭&nbsp; För lågt</span><span>För högt &nbsp;♯</span></div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric"><span class="metric-label">AVVIKELSE</span><strong class="metric-value" id="cents">— <small>cent</small></strong></div>
+        <div class="metric"><span class="metric-label">KLINGANDE TON</span><strong class="metric-value" id="concert">—</strong></div>
+        <div class="metric"><span class="metric-label">FREKVENS</span><strong class="metric-value" id="frequency">— <small>Hz</small></strong></div>
+      </div>
+    </section>
+
+    <div class="controls">
+      <button class="mic-button" id="micButton" type="button">
+        <svg id="micIcon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-3 0h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span id="buttonText">Starta stämning</span>
+      </button>
+    </div>
+    <p class="helper" id="helper" aria-live="polite">Mikrofonen används bara medan tunern är igång.</p>
+
+    <p class="explain"><span class="info-icon" aria-hidden="true">i</span><span>Visningen är för valthorn i F: den stora tonen är den skrivna noten. Under den ser du tonens klingande namn.</span></p>
+    <footer class="footer">A4 = 440 Hz &nbsp;·&nbsp; Liksvävande temperatur</footer>
+  </main>
+
+  <script>
+    (() => {
+      const A4 = 440;
+      const HORN_SHIFT = 7; // Skriven ton ligger en ren kvint över klingande ton.
+      const NOTE_NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+      const MIN_FREQUENCY = 34;
+      const MAX_FREQUENCY = 1200;
+      const YIN_THRESHOLD = 0.16;
+      const panel = document.getElementById("panel");
+      const noteEl = document.getElementById("note");
+      const octaveEl = document.getElementById("octave");
+      const messageEl = document.getElementById("message");
+      const centsEl = document.getElementById("cents");
+      const concertEl = document.getElementById("concert");
+      const frequencyEl = document.getElementById("frequency");
+      const needle = document.getElementById("needle");
+      const button = document.getElementById("micButton");
+      const buttonText = document.getElementById("buttonText");
+      const helper = document.getElementById("helper");
+      const listenState = document.getElementById("listenState");
+      const stateText = document.getElementById("stateText");
+
+      let stream = null;
+      let audioContext = null;
+      let analyser = null;
+      let source = null;
+      let frame = null;
+      let lastPitchAt = 0;
+      let lastAnalysisAt = 0;
+      let downsampled = new Float32Array(4096);
+      let differences = new Float32Array(700);
+      let normalized = new Float32Array(700);
+
+      function noteName(midi) {
+        const rounded = Math.round(midi);
+        const pitchClass = ((rounded % 12) + 12) % 12;
+        const octave = Math.floor(rounded / 12) - 1;
+        return { name: NOTE_NAMES[pitchClass], octave };
+      }
+
+      // YIN pitch detection: difference function + cumulative mean normalization.
+      // The input is downsampled by 2 to keep analysis responsive while retaining
+      // enough cycles to detect the valthorn's low register.
+      function detectPitch(samples, sampleRate) {
+        const count = samples.length;
+        let mean = 0;
+        for (let i = 0; i < count; i++) mean += samples[i];
+        mean /= count;
+
+        let energy = 0;
+        for (let i = 0; i < count; i++) {
+          const centered = samples[i] - mean;
+          samples[i] = centered;
+          energy += centered * centered;
+        }
+        const rms = Math.sqrt(energy / count);
+        if (rms < 0.006) return null;
+
+        const minTau = Math.max(2, Math.floor(sampleRate / MAX_FREQUENCY));
+        const maxTau = Math.min(differences.length - 2, Math.floor(sampleRate / MIN_FREQUENCY));
+        const compareCount = count - maxTau;
+        differences.fill(0, 0, maxTau + 1);
+        normalized.fill(1, 0, maxTau + 1);
+
+        for (let tau = minTau; tau <= maxTau; tau++) {
+          let sum = 0;
+          for (let i = 0; i < compareCount; i++) {
+            const delta = samples[i] - samples[i + tau];
+            sum += delta * delta;
+          }
+          differences[tau] = sum;
+        }
+
+        let cumulative = 0;
+        for (let tau = minTau; tau <= maxTau; tau++) {
+          cumulative += differences[tau];
+          normalized[tau] = cumulative > 0 ? differences[tau] * tau / cumulative : 1;
+        }
+
+        let bestTau = -1;
+        for (let tau = minTau + 1; tau < maxTau; tau++) {
+          if (normalized[tau] < YIN_THRESHOLD) {
+            while (tau + 1 < maxTau && normalized[tau + 1] < normalized[tau]) tau++;
+            bestTau = tau;
+            break;
+          }
+        }
+        if (bestTau < 0) {
+          let bestValue = Infinity;
+          for (let tau = minTau; tau <= maxTau; tau++) {
+            if (normalized[tau] < bestValue) { bestValue = normalized[tau]; bestTau = tau; }
+          }
+          if (bestValue > 0.32) return null;
+        }
+
+        const left = normalized[bestTau - 1];
+        const center = normalized[bestTau];
+        const right = normalized[bestTau + 1];
+        const denominator = left - 2 * center + right;
+        const offset = Math.abs(denominator) > 1e-9 ? 0.5 * (left - right) / denominator : 0;
+        const period = bestTau + Math.max(-1, Math.min(1, offset));
+        const frequency = sampleRate / period;
+        return Number.isFinite(frequency) && frequency >= MIN_FREQUENCY && frequency <= MAX_FREQUENCY
+          ? { frequency, confidence: 1 - center, rms }
+          : null;
+      }
+
+      function showPitch(frequency) {
+        const concertMidi = 69 + 12 * Math.log2(frequency / A4);
+        const concertRounded = Math.round(concertMidi);
+        const writtenMidi = concertMidi + HORN_SHIFT;
+        const written = noteName(writtenMidi);
+        const concert = noteName(concertMidi);
+        const cents = (concertMidi - concertRounded) * 100;
+        const absoluteCents = Math.abs(cents);
+
+        noteEl.textContent = written.name;
+        octaveEl.textContent = String(written.octave);
+        concertEl.textContent = `${concert.name}${concert.octave}`;
+        frequencyEl.innerHTML = `${frequency.toFixed(1)} <small>Hz</small>`;
+        centsEl.innerHTML = `${cents > 0 ? "+" : ""}${Math.round(cents)} <small>cent</small>`;
+        needle.style.left = `${50 + Math.max(-50, Math.min(50, cents))}%`;
+
+        panel.classList.remove("is-flat", "is-sharp", "is-tuned");
+        if (absoluteCents <= 5) {
+          panel.classList.add("is-tuned");
+          messageEl.textContent = "Tonen ligger mitt i — fint stämt";
+        } else if (cents < 0) {
+          panel.classList.add("is-flat");
+          messageEl.textContent = "Lite för lågt · höj tonen";
+        } else {
+          panel.classList.add("is-sharp");
+          messageEl.textContent = "Lite för högt · sänk tonen";
+        }
+        lastPitchAt = performance.now();
+      }
+
+      function animationLoop(timestamp) {
+        if (!analyser) return;
+        frame = requestAnimationFrame(animationLoop);
+        if (timestamp - lastAnalysisAt < 90) return;
+        lastAnalysisAt = timestamp;
+
+        const raw = new Float32Array(analyser.fftSize);
+        analyser.getFloatTimeDomainData(raw);
+        for (let i = 0; i < downsampled.length; i++) {
+          downsampled[i] = (raw[i * 2] + raw[i * 2 + 1]) * 0.5;
+        }
+        const detected = detectPitch(downsampled, audioContext.sampleRate / 2);
+        if (detected) {
+          showPitch(detected.frequency);
+          stateText.textContent = "LYSSNAR";
+          return;
+        }
+
+        if (performance.now() - lastPitchAt > 450) {
+          panel.classList.remove("is-flat", "is-sharp", "is-tuned");
+          noteEl.textContent = "—";
+          octaveEl.textContent = "";
+          messageEl.textContent = "Spela en stadig, tydlig ton";
+          centsEl.innerHTML = "— <small>cent</small>";
+          concertEl.textContent = "—";
+          frequencyEl.innerHTML = "— <small>Hz</small>";
+          needle.style.left = "50%";
+        }
+      }
+
+      function stop() {
+        if (frame !== null) cancelAnimationFrame(frame);
+        frame = null;
+        if (source) source.disconnect();
+        source = null;
+        analyser = null;
+        if (stream) stream.getTracks().forEach(track => track.stop());
+        stream = null;
+        if (audioContext && audioContext.state !== "closed") audioContext.close();
+        audioContext = null;
+        button.classList.remove("stop");
+        buttonText.textContent = "Starta stämning";
+        listenState.classList.remove("is-listening");
+        stateText.textContent = "AVSTÄNGD";
+        helper.classList.remove("error");
+        helper.textContent = "Mikrofonen används bara medan tunern är igång.";
+        panel.classList.remove("is-flat", "is-sharp", "is-tuned");
+        noteEl.textContent = "—";
+        octaveEl.textContent = "";
+        messageEl.textContent = "Starta mikrofonen och spela en ton";
+        centsEl.innerHTML = "— <small>cent</small>";
+        concertEl.textContent = "—";
+        frequencyEl.innerHTML = "— <small>Hz</small>";
+        needle.style.left = "50%";
+      }
+
+      async function start() {
+        button.disabled = true;
+        helper.classList.remove("error");
+        helper.textContent = "Ansluter till mikrofonen…";
+        try {
+          if (!navigator.mediaDevices?.getUserMedia) {
+            throw new Error("Mikrofonåtkomst stöds inte här. Öppna sidan i en modern webbläsare via HTTPS eller localhost.");
+          }
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+          });
+          audioContext = new (window.AudioContext || window.webkitAudioContext)();
+          await audioContext.resume();
+          source = audioContext.createMediaStreamSource(stream);
+          analyser = audioContext.createAnalyser();
+          analyser.fftSize = 8192;
+          analyser.smoothingTimeConstant = 0;
+          source.connect(analyser);
+          lastPitchAt = 0;
+          lastAnalysisAt = 0;
+          button.classList.add("stop");
+          buttonText.textContent = "Stoppa stämning";
+          listenState.classList.add("is-listening");
+          stateText.textContent = "LYSSNAR";
+          helper.textContent = "Spela en ton i taget, gärna nära mikrofonen.";
+          frame = requestAnimationFrame(animationLoop);
+        } catch (error) {
+          if (stream) stream.getTracks().forEach(track => track.stop());
+          stream = null;
+          helper.classList.add("error");
+          helper.textContent = error.name === "NotAllowedError"
+            ? "Mikrofonåtkomst nekades. Tillåt mikrofonen i webbläsarens adressfält och försök igen."
+            : (error.message || "Det gick inte att starta mikrofonen.");
+          stateText.textContent = "AVSTÄNGD";
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      button.addEventListener("click", () => {
+        if (stream) stop();
+        else start();
+      });
+      window.addEventListener("pagehide", stop);
+    })();
+  </script>
+</body>
+</html>
