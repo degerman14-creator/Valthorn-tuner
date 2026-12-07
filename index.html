@@ -54,11 +54,15 @@
       border: 1px solid #35352b; border-radius: 24px;
       background: var(--card); box-shadow: var(--shadow);
     }
-    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .listen-state, .written-label { display: inline-flex; align-items: center; gap: 8px; color: #79877f; font-size: 10px; font-weight: 750; letter-spacing: .12em; }
     .listen-dot { width: 7px; height: 7px; border-radius: 50%; background: #c4cdc7; }
     .is-listening .listen-dot { background: #55a47c; box-shadow: 0 0 0 4px #e8f4ec; animation: pulse 1.5s ease-in-out infinite; }
     .written-label { color: #93a097; }
+    .settings { display: inline-flex; align-items: center; gap: 7px; color: #e5d77f; font-size: 10px; font-weight: 750; letter-spacing: .1em; }
+    .settings input { width: 68px; padding: 6px 7px; border: 1px solid #554f2c; border-radius: 8px; background: #11130f; color: #f5d84b; font: inherit; font-size: 12px; letter-spacing: 0; text-align: center; }
+    .settings input:focus { outline: 2px solid #f5d84b; outline-offset: 2px; }
+    .settings span:last-child { color: #b7aa65; font-size: 9px; letter-spacing: .04em; }
 
     .readout { padding: 30px 0 25px; text-align: center; }
     .note-line { display: inline-flex; align-items: flex-start; justify-content: center; min-height: 92px; }
@@ -106,12 +110,9 @@
     .mic-button:disabled { cursor: wait; opacity: .7; transform: none; }
     .mic-button svg { width: 17px; height: 17px; }
     .mic-button.stop { background: #394a40; }
-    .helper { min-height: 18px; margin: 12px 0 0; color: #9aa59e; font-size: 11px; text-align: center; }
+    .helper { min-height: 0; margin: 0; color: #f5d84b; font-size: 11px; text-align: center; }
     .helper.error { color: #a64737; }
 
-    .explain { display: flex; align-items: flex-start; gap: 11px; margin: 20px 4px 0; color: #79867e; font-size: 12px; line-height: 1.6; }
-    .info-icon { flex: 0 0 18px; display: grid; place-items: center; width: 18px; height: 18px; margin-top: 1px; border: 1px solid #cbd6ce; border-radius: 50%; color: #6f8075; font-size: 10px; font-weight: 700; }
-    .footer { margin-top: 35px; color: #a1aaa4; font-size: 10px; letter-spacing: .03em; text-align: center; }
 
     @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(85,164,124,.08); } }
     @media (max-width: 560px) {
@@ -122,7 +123,6 @@
       .metric { padding: 0 8px; }
       .metric-label { font-size: 8px; letter-spacing: .08em; }
       .metric-value { font-size: 14px; }
-      .explain { font-size: 11px; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
   </style>
@@ -134,7 +134,7 @@
         <svg viewBox="0 0 24 24" fill="none"><path d="M8 3v8.2a4 4 0 1 0 8 0V3M12 15.2V21m-3 0h6M6 3h4m4 0h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
       </div>
       <div class="wordmark">TON · VALTHORN</div>
-      <div class="standard">F-INSTRUMENT&nbsp; · &nbsp;A4 440</div>
+      <div class="standard">F-INSTRUMENT&nbsp; · &nbsp;A4 <span id="a4Badge">440</span> Hz</div>
     </header>
 
     <section class="intro" aria-labelledby="title">
@@ -147,6 +147,7 @@
       <div class="panel-head">
         <span class="listen-state" id="listenState"><span class="listen-dot"></span><span id="stateText">AVSTÄNGD</span></span>
         <span class="written-label">SKRIVEN TON</span>
+        <label class="settings"><span>A4</span><input id="a4Setting" type="number" min="400" max="480" step="1" value="440" inputmode="decimal" aria-label="A4-referens i hertz"><span>Hz</span></label>
       </div>
 
       <div class="readout">
@@ -173,15 +174,12 @@
         <span id="buttonText">Starta stämning</span>
       </button>
     </div>
-    <p class="helper" id="helper" aria-live="polite">Mikrofonen används bara medan tunern är igång.</p>
-
-    <p class="explain"><span class="info-icon" aria-hidden="true">i</span><span>Visningen är för valthorn i F: den stora tonen är den skrivna noten. Under den ser du tonens klingande namn.</span></p>
-    <footer class="footer">A4 = 440 Hz &nbsp;·&nbsp; Liksvävande temperatur</footer>
+    <p class="helper" id="helper" aria-live="polite"></p>
   </main>
 
   <script>
     (() => {
-      const A4 = 440;
+      let A4 = 440;
       const HORN_SHIFT = 7; // Skriven ton ligger en ren kvint över klingande ton.
       const NOTE_NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
       const MIN_FREQUENCY = 34;
@@ -200,6 +198,25 @@
       const helper = document.getElementById("helper");
       const listenState = document.getElementById("listenState");
       const stateText = document.getElementById("stateText");
+      const a4Setting = document.getElementById("a4Setting");
+      const a4Badge = document.getElementById("a4Badge");
+
+      try {
+        const savedA4 = Number(localStorage.getItem("horn-tuner-a4"));
+        if (savedA4 >= 400 && savedA4 <= 480) A4 = savedA4;
+      } catch (_) {}
+      a4Setting.value = String(A4);
+      a4Badge.textContent = String(A4);
+      a4Setting.addEventListener("change", () => {
+        const value = Number(a4Setting.value);
+        if (!Number.isFinite(value) || value < 400 || value > 480) {
+          a4Setting.value = String(A4);
+          return;
+        }
+        A4 = value;
+        a4Badge.textContent = String(A4);
+        try { localStorage.setItem("horn-tuner-a4", String(A4)); } catch (_) {}
+      });
 
       let stream = null;
       let audioContext = null;
@@ -361,7 +378,7 @@
         listenState.classList.remove("is-listening");
         stateText.textContent = "AVSTÄNGD";
         helper.classList.remove("error");
-        helper.textContent = "Mikrofonen används bara medan tunern är igång.";
+        helper.textContent = "";
         panel.classList.remove("is-flat", "is-sharp", "is-tuned");
         noteEl.textContent = "—";
         octaveEl.textContent = "";
@@ -396,7 +413,7 @@
           buttonText.textContent = "Stoppa stämning";
           listenState.classList.add("is-listening");
           stateText.textContent = "LYSSNAR";
-          helper.textContent = "Spela en ton i taget, gärna nära mikrofonen.";
+          helper.textContent = "";
           frame = requestAnimationFrame(animationLoop);
         } catch (error) {
           if (stream) stream.getTracks().forEach(track => track.stop());
